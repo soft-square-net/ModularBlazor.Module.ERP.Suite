@@ -1,0 +1,51 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.4">
+  <Sdk Name="soft.square.net.ModularBlazor.Module.Sdk" />
+
+  <!--
+    ERP suite playground: one small platform (PostgreSQL, identity, one WebApi, the Blazor client) with ALL the ERP
+    modules in it, to try a flow across modules (a CRM deal becomes a quotation, an order, an invoice, a ledger entry).
+    The modules' repositories sit next to this folder (<workspace>/ModularBlazor.Module.ERP.<Name>), built from source
+    by the project references below; the platform comes from <workspace>/Platform (set PlatformRoot to use another one).
+    Not part of any module's solution.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>modularblazor-erp-suite-playground</UserSecretsId>
+    <PlatformRoot Condition="'$(PlatformRoot)' == ''">$(MSBuildThisFileDirectory)..\Platform\</PlatformRoot>
+    <Workspace>$(MSBuildThisFileDirectory)..\</Workspace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(PlatformRoot)src\WebApi\WebApi\WebApi.csproj" />
+    <ProjectReference Include="$(PlatformRoot)src\WebApi\Identity\WebApi.Identity.Server\WebApi.Identity.Server.csproj" />
+    <ProjectReference Include="$(PlatformRoot)src\apps\blazor\ModularBlazor.BlzWebClient\ModularBlazor.BlzWebClient.csproj" />
+  </ItemGroup>
+
+  <!-- Every ERP module: its server part and the two client parts, built before the playground starts and loaded from their build output. -->
+  <ItemGroup>
+    <ErpModule Include="MasterData;Finance;Inventory;Purchasing;Sales;EInvoicing;HR;Payroll;CRM" />
+    <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Web\ModularBlazor.Module.ERP.%(Identity).Web.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Client\ModularBlazor.Module.ERP.%(Identity).Client.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Admin\ModularBlazor.Module.ERP.%(Identity).Admin.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The Module SDK wants at least one watched project to build its metadata; this app host adds no watchers (AddModuleWatch is never called). -->
+  <ItemGroup>
+    <ModuleWatch Include="$(Workspace)ModularBlazor.Module.ERP.CRM\src\ModularBlazor.Module.ERP.CRM.Web\ModularBlazor.Module.ERP.CRM.Web.csproj" Name="unused" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="Workspace" Value="$([System.IO.Path]::GetFullPath('$(Workspace)'))" />
+    <AssemblyMetadata Include="Configuration" Value="$(Configuration)" />
+    <AssemblyMetadata Include="PlaygroundData" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory).data'))" />
+  </ItemGroup>
+
+  <Target Name="CheckPlatformCheckout" BeforeTargets="CollectPackageReferences;Restore;Build">
+    <Error Condition="!Exists('$(PlatformRoot)src\WebApi\WebApi\WebApi.csproj')" Text="No ModularBlazor.Platform checkout at '$(PlatformRoot)'. Pass -p:PlatformRoot=&lt;path&gt;/." />
+  </Target>
+</Project>
