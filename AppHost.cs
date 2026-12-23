@@ -75,6 +75,7 @@ var webApi = builder.AddProject<Projects.WebApi>("webapi", launchProfileName: nu
     .WithEnvironment("Access__DevGrants__1__Permissions__1", "erp-masterdata.read")
     .WithEnvironment("Access__DevGrants__1__Permissions__2", "erp-payroll.*")
     .WithEnvironment("Access__DevGrants__1__Permissions__3", "erp-hr.*")
+    .WithEnvironment("Access__DevGrants__1__Permissions__4", "erp-reporting.read")
     .WaitFor(identity)
     .WithHttpHealthCheck("/health");
 

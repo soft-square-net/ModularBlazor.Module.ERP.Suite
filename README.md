@@ -20,9 +20,13 @@ Sign in on http://localhost:5070 with the tenant `acme` as `acme-admin@modular.l
 | Purchase order -> approve -> receipt against it (Inventory, `goods-received`) -> supplier bill matched to the order line (Finance, approved by a second user) -> Purchasing shows received and billed | works (2026-12-22); goods-received-not-invoiced nets to 0, price variance 40, input tax 75.60, payable 615.60, inventory 680 = stock value |
 | HR employee + contract -> approved unpaid leave -> attendance closed (HR) -> payroll run calculated, approved by a second user, sent to Finance (`payroll-run`) -> entry | works (2026-12-22); Payroll took HR's attendance and unpaid leave (2 unpaid days), gross 5768.75 checked by hand, entry balances (expense 6818.75 = net 4180.53 + tax 972.22 + insurance 1666) |
 | Order -> delivery -> invoice -> Reporting's *Sales by customer and item* | works (2026-12-23): SO-2026-000003, 3 PAPER at 100; the report shows revenue 300, cost 78.46 (3 x the stock's average cost 26.153846), margin 73.8%, nothing unassigned; Excel export and the Arabic page work. Sales' customer code equals Finance's party code, so the join holds |
+| Bank account + opening journal, two invoices (one overdue), a part receipt, a bill, a December payroll run -> Reporting's *Cash flow forecast* | works (2026-12-23): opening cash 10,400, overdue 740 counted in week 1, 570 and the payroll 4,330.33 in week 2, the bill 912 in week 3, 31 January and 28 February payroll projected, closing -2,192.99 with the lowest balance flagged negative; read by a second user with company access; Arabic page renders. Every figure checked by hand |
 | Posted sales invoice -> EInvoicing's copy | works up to ETA (2026-12-22): INV-2026-000001 arrived with net 400, tax 56, gross 456 and its VAT14 line; nothing is queued because the module is off. Sending to ETA's preproduction portal needs the company's own ETA client id/secret and certificate, so it stays an owner step |
 
 ## Found by running it
+
+- Receipts and payments need Finance posting rules too: document type `receipt` role `receivable` (credit, the receivables control account) and `payment` role `payable` (debit, the payables control account); without them approving a receipt is refused with "There is no posting rule".
+- Payroll's settings *Require attendance* and *Require second approver* can be switched off in the settings (saved with `version: null` the first time) to run a month by one person in a playground.
 
 - **A module added later misses the past.** Reporting joined the Suite after the first invoice, so its report starts with the first document sent after it started (INV-2026-000001 and the item names are not in it). Replay of old events is slice R5's job.
 
