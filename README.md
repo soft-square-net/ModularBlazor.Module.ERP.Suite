@@ -1,6 +1,6 @@
 # ERP suite playground
 
-One small platform (PostgreSQL, identity, one WebApi, the Blazor client) with **all eleven ERP modules and Organization** loaded from their build output, to try flows that cross modules.
+One small platform (PostgreSQL, identity, one WebApi, the Blazor client) with **all thirteen ERP modules and Organization** loaded from their build output, to try flows that cross modules.
 The module repositories sit next to this folder; the platform comes from `../Platform` (or `-p:PlatformRoot=<path>/`). Docker must be running; stop other playgrounds first (same ports 5070/5080/5090).
 
 ```powershell

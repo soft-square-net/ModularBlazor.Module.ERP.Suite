@@ -37,6 +37,7 @@ const string DeploymentId = "suite";
     ("Reporting", "erp-reporting", "Reporting"),
     ("FixedAssets", "erp-fixedassets", "FixedAssets"),
     ("Expenses", "erp-expenses", "Expenses"),
+    ("Budgeting", "erp-budgeting", "Budgeting"),
 ];
 
 var tenantData = builder.AddPostgres("tenant-data")
@@ -96,6 +97,7 @@ var webApi = builder.AddProject<Projects.WebApi>("webapi", launchProfileName: nu
     .WithEnvironment("Access__DevGrants__1__Permissions__4", "erp-reporting.read")
     .WithEnvironment("Access__DevGrants__1__Permissions__5", "erp-fixedassets.*")
     .WithEnvironment("Access__DevGrants__1__Permissions__6", "erp-expenses.*")
+    .WithEnvironment("Access__DevGrants__1__Permissions__7", "erp-budgeting.*")
     // Organization: central service and its own connector in this one WebApi (as the Organization playground's "central"
     // deployment). The deployment id is what a tenant seed names; the seeds are pulled every few seconds.
     .WithEnvironment("Platform__DeploymentId", DeploymentId)
