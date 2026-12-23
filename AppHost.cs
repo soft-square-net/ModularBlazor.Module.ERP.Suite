@@ -30,6 +30,7 @@ const string ClientOrigin = "http://localhost:5070";
     ("HR", "erp-hr", "HR"),
     ("Payroll", "erp-payroll", "Payroll"),
     ("CRM", "erp-crm", "Crm"),
+    ("Reporting", "erp-reporting", "Reporting"),
 ];
 
 var tenantData = builder.AddPostgres("tenant-data")
