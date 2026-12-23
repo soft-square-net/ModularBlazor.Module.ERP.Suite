@@ -36,6 +36,7 @@ const string DeploymentId = "suite";
     ("CRM", "erp-crm", "Crm"),
     ("Reporting", "erp-reporting", "Reporting"),
     ("FixedAssets", "erp-fixedassets", "FixedAssets"),
+    ("Expenses", "erp-expenses", "Expenses"),
 ];
 
 var tenantData = builder.AddPostgres("tenant-data")
