@@ -17,6 +17,10 @@ const int WebApiPort = 5080;
 const int ClientPort = 5070;
 const string Issuer = "http://localhost:5090/";
 const string ClientOrigin = "http://localhost:5070";
+const string ConnectorClientId = "organization-connector";
+const string ConnectorSecret = "dev-organization-connector-secret";
+const string SeedTenant = "hq";
+const string DeploymentId = "suite";
 
 // Name, module id, settings section (ApiBaseUrl: where the module reaches the gateway for MasterData and the others).
 (string Name, string Id, string Section)[] modules =
@@ -43,6 +47,18 @@ var identity = builder.AddProject<Projects.WebApi_Identity_Server>("identity", l
     .WithHttpEndpoint(port: IdentityPort)
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("Identity__Issuer", Issuer)
+    // Organization's connector calls its own central service with a client-credentials token: the identity service has one
+    // configurable service client (Identity:ElsaClient), registered here as the connector. DEVELOPMENT ONLY secret.
+    .WithEnvironment("Identity__ElsaClient__ClientId", ConnectorClientId)
+    .WithEnvironment("Identity__ElsaClient__ClientSecret", ConnectorSecret)
+    // A second tenant, made by an Organization tenant seed (see README, "Departments"), with its own admin.
+    .WithEnvironment("Identity__Seed__Tenants__2__Id", SeedTenant)
+    .WithEnvironment("Identity__Seed__Tenants__2__DisplayName", "Head office")
+    .WithEnvironment("Identity__Seed__Users__3__Email", "hq-admin@modular.local")
+    .WithEnvironment("Identity__Seed__Users__3__Password", "Dev-HqAdmin-2026!")
+    .WithEnvironment("Identity__Seed__Users__3__DisplayName", "Hala HQ")
+    .WithEnvironment("Identity__Seed__Users__3__Memberships__0__Tenant", SeedTenant)
+    .WithEnvironment("Identity__Seed__Users__3__Memberships__0__Role", "tenant-admin")
     .WithReference(identityDb, connectionName: "identity").WaitFor(identityDb)
     .WithHttpHealthCheck("/health");
 
@@ -76,6 +92,25 @@ var webApi = builder.AddProject<Projects.WebApi>("webapi", launchProfileName: nu
     .WithEnvironment("Access__DevGrants__1__Permissions__2", "erp-payroll.*")
     .WithEnvironment("Access__DevGrants__1__Permissions__3", "erp-hr.*")
     .WithEnvironment("Access__DevGrants__1__Permissions__4", "erp-reporting.read")
+    // Organization: central service and its own connector in this one WebApi (as the Organization playground's "central"
+    // deployment). The deployment id is what a tenant seed names; the seeds are pulled every few seconds.
+    .WithEnvironment("Platform__DeploymentId", DeploymentId)
+    .WithEnvironment("Tenancy__Seeds__Interval", "00:00:15")
+    .WithEnvironment("Modules__Settings__organization__Organization__Mode", "Central")
+    .WithEnvironment("Modules__Settings__organization__Organization__TrustedIssuers", Issuer)
+    .WithEnvironment("Modules__Settings__organization__Organization__ServiceClients", ConnectorClientId)
+    .WithEnvironment("Modules__Settings__organization__Organization__CentralUrl", "http://localhost:" + WebApiPort.ToString() + "/api/organization/")
+    .WithEnvironment("Modules__Settings__organization__Organization__TokenEndpoint", Issuer + "connect/token")
+    .WithEnvironment("Modules__Settings__organization__Organization__ClientId", ConnectorClientId)
+    .WithEnvironment("Modules__Settings__organization__Organization__ClientScope", "api")
+    .WithEnvironment("Modules__Settings__organization__Organization__ClientSecret", ConnectorSecret)
+    .WithEnvironment("Modules__Settings__organization__Organization__PollInterval", "00:00:05")
+    .WithEnvironment("Modules__Local__organization", OrgBuilt("src", "WebApi.Modules.Organization.Web"))
+    .WithEnvironment("Modules__Settings__client-modules__ClientModules__Local__WebApi.Modules.Organization.Client", OrgBuilt("src", "WebApi.Modules.Organization.Client") + "soft.square.net.WebApi.Modules.Organization.Client.dll")
+    .WithEnvironment("Modules__Settings__client-modules__ClientModules__Local__Module.Organization", OrgBuilt("src", "Module.Organization") + "soft.square.net.Module.Organization.dll")
+    // The seed tenant's admin: every ERP permission there too (Organization's own permissions come from the seed's position).
+    .WithEnvironment("Access__DevGrants__2__Tenant", SeedTenant)
+    .WithEnvironment("Access__DevGrants__2__Email", "hq-admin@modular.local")
     .WaitFor(identity)
     .WithHttpHealthCheck("/health");
 
@@ -88,11 +123,15 @@ for (var i = 0; i < modules.Length; i++)
 
     // Every permission of the module for the dev admin of tenant acme.
     webApi.WithEnvironment($"Access__DevGrants__0__Permissions__{i}", $"{id}.*");
+    webApi.WithEnvironment($"Access__DevGrants__2__Permissions__{i}", $"{id}.*");
     webApi.WithEnvironment($"Modules__Settings__{id}__{section}__ApiBaseUrl", "http://localhost:" + WebApiPort.ToString());
     webApi.WithEnvironment($"Modules__Local__{id}", Built("Web"))
         .WithEnvironment(ClientLocal + $"{project}.Client", Built("Client") + $"{project}.Client.dll")
         .WithEnvironment(ClientLocal + $"{project}.Admin", Built("Admin") + $"{project}.Admin.dll");
 }
+
+string OrgBuilt(string folder, string project) =>
+    Path.Combine(workspace, "Module.Organization", folder, project, "bin", configuration, "net10.0") + Path.DirectorySeparatorChar;
 
 builder.AddProject<Projects.ModularBlazor_BlzWebClient>("blzwebclient", launchProfileName: null)
     .WithHttpEndpoint(port: ClientPort)

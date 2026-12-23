@@ -1,11 +1,15 @@
 # ERP suite playground
 
-One small platform (PostgreSQL, identity, one WebApi, the Blazor client) with **all nine ERP modules** loaded from their build output, to try flows that cross modules.
+One small platform (PostgreSQL, identity, one WebApi, the Blazor client) with **all ten ERP modules and Organization** loaded from their build output, to try flows that cross modules.
 The module repositories sit next to this folder; the platform comes from `../Platform` (or `-p:PlatformRoot=<path>/`). Docker must be running; stop other playgrounds first (same ports 5070/5080/5090).
 
 ```powershell
 dotnet run --project ModularBlazor.Module.ERP.Suite --launch-profile dev
 ```
+
+## Departments (Organization, tenant `hq`)
+
+`Module.Organization` (beside the ERP repositories) runs in the same WebApi as the central service with its own connector (deployment id `suite`, the service client is the identity service's `Identity:ElsaClient`). Organization only makes tenants from a **tenant seed**, so `acme` has no units; a second tenant `hq` ("Head office", admin `hq-admin@modular.local`, every ERP permission) is made from a seed. Once, as the platform admin (`admin@modular.local`, no tenant): create an org, a sector with two departments, a person for the `hq-admin` user (its `sub` is in the token after the first sign-in), and a seed rooted at the sector (deployment `suite`, tenant `hq`, host `hq.localhost`, server `tenant-data`, database `tenant-hq`, the person as admin). The host makes the tenant within a minute (status Provisioned). The sign-in page takes the tenant `hq`.
 
 Sign in on http://localhost:5070 with the tenant `acme` as `acme-admin@modular.local` (the platform's dev account; it gets every `erp-*` permission). `editor@modular.local` (also in acme) gets `erp-finance.*`, to approve what the admin wrote. No watchers: rebuild and restart to see a change.
 
@@ -28,7 +32,7 @@ Sign in on http://localhost:5070 with the tenant `acme` as `acme-admin@modular.l
 
 ## Found by running it
 
-- The Suite has no Organization module, so employees have no department here; a live check of the per-department split needs Organization added to the Suite (the split is covered by Payroll's integration test only).
+- Departments (2026-12-23, tenant `hq`): the seed tenant was provisioned (Requested > Provisioning > Provisioned), the tenant's replica serves the org, sector and both departments (`inTenant` true only below the seed root), and **HR keeps a department and its path from Organization**: employees E1 (Finance Department) and E2 (Sales Department) came back with `departmentUnitId` and `departmentPath` (/org/sector/department); E3 without one has none. **Payroll cost by department walked** (October 2026, company HQ, three employees with basic 6,000 / 8,000 / 5,000, one each in Finance, Sales and no department; insurance 11% / 18.75% on 1,000 to 10,000; the run approved and booked by Finance): Reporting shows three groups, each headcount 1: Sales gross 8,000, employer insurance 1,500, total cost 9,500, net 6,864.50; Finance gross 6,000, 1,125, 7,125, net 5,306; *No department* gross 5,000, 937.50, 5,937.50, net 4,450; total cost 22,562.50 = net 16,620.50 + tax 289.50 + insurance 5,652.50, equal to the run's own totals. **Finding, fixed the same day:** the groups were named by the unit's *path* (a string of ids), because the `run-posted` event carries the path only; Reporting now asks Organization for the names as the caller (path as the fallback) and the groups read *Sales Department* / قسم المبيعات, *Finance Department*, *No department*.
 - Runs posted before the `run-posted` event existed (November, December) are not in the payroll cost report; replay (R5) is the answer.
 - The Excel export needs the separate permission `erp-reporting.export`; the editor has only `read` and gets 403.
 

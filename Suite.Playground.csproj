@@ -34,6 +34,13 @@
     <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Admin\ModularBlazor.Module.ERP.%(Identity).Admin.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
+  <!-- Organization (units and people; HR and Payroll link to its units): the module repository sits beside the ERP ones, with its own project names. -->
+  <ItemGroup>
+    <ProjectReference Include="$(Workspace)Module.Organization\src\WebApi.Modules.Organization.Web\WebApi.Modules.Organization.Web.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(Workspace)Module.Organization\src\WebApi.Modules.Organization.Client\WebApi.Modules.Organization.Client.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(Workspace)Module.Organization\src\Module.Organization\Module.Organization.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
   <!-- The Module SDK wants at least one watched project to build its metadata; this app host adds no watchers (AddModuleWatch is never called). -->
   <ItemGroup>
     <ModuleWatch Include="$(Workspace)ModularBlazor.Module.ERP.CRM\src\ModularBlazor.Module.ERP.CRM.Web\ModularBlazor.Module.ERP.CRM.Web.csproj" Name="unused" />
