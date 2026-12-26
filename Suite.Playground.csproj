@@ -28,7 +28,7 @@
 
   <!-- Every ERP module: its server part and the two client parts, built before the playground starts and loaded from their build output. -->
   <ItemGroup>
-    <ErpModule Include="MasterData;Finance;Inventory;Purchasing;Sales;EInvoicing;HR;Payroll;CRM;Reporting;FixedAssets;Expenses;Budgeting" />
+    <ErpModule Include="MasterData;Finance;Inventory;Purchasing;Sales;EInvoicing;HR;Payroll;CRM;Reporting;FixedAssets;Expenses;Budgeting;Manufacturing;Projects" />
     <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Web\ModularBlazor.Module.ERP.%(Identity).Web.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
     <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Client\ModularBlazor.Module.ERP.%(Identity).Client.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
     <ProjectReference Include="@(ErpModule->'$(Workspace)ModularBlazor.Module.ERP.%(Identity)\src\ModularBlazor.Module.ERP.%(Identity).Admin\ModularBlazor.Module.ERP.%(Identity).Admin.csproj')" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
